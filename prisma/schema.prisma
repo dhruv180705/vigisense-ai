@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model SafetyCase {
+  id                   String           @id @default(cuid())
+  caseNumber           String           @unique
+  status               String           @default("RECEIVED")
+  source               String           @default("PHYSICIAN")
+  rawNarrative         String
+  patientAge           Int?
+  patientGender        String?
+  suspectedMedication  String
+  normalizedMedication String
+  reportedReaction     String
+  normalizedReaction   String
+  secondaryReactions   String?
+  eventDate            String?
+  receivedDate         DateTime         @default(now())
+  reporterName         String?
+  reporterType         String?
+  reporterContact      String?
+  country              String?
+  seriousness          String           @default("UNKNOWN")
+  seriousnessCriteria  String?
+  extractionMode       String           @default("MANUAL")
+  extractionConfidence Float?
+  missingFields        String?
+  sourceReferences     String?
+  duplicateDisposition String           @default("NONE")
+  linkedCaseId         String?
+  reviewerNotes        String?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  auditEvents          AuditEvent[]
+  matchesAsA           DuplicateMatch[] @relation("CaseAMatches")
+  matchesAsB           DuplicateMatch[] @relation("CaseBMatches")
+}
+
+model AuditEvent {
+  id        String     @id @default(cuid())
+  caseId    String
+  case      SafetyCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  action    String
+  actor     String
+  details   String
+  createdAt DateTime   @default(now())
+}
+
+model DuplicateMatch {
+  id        String     @id @default(cuid())
+  caseAId   String
+  caseBId   String
+  caseA     SafetyCase @relation("CaseAMatches", fields: [caseAId], references: [id], onDelete: Cascade)
+  caseB     SafetyCase @relation("CaseBMatches", fields: [caseBId], references: [id], onDelete: Cascade)
+  score     Float
+  reasons   String
+  status    String     @default("OPEN")
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@unique([caseAId, caseBId])
+}
