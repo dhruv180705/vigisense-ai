@@ -44,6 +44,12 @@ function seededRandom(seed: number) {
 }
 
 async function main() {
+  const existingCount = await prisma.safetyCase.count();
+  if (existingCount > 0 && process.env.FORCE_SEED !== "1") {
+    console.log(`Database already contains ${existingCount} safety cases — skipping seed.`);
+    return;
+  }
+
   console.log("Resetting existing VigiSense seed data...");
   await prisma.duplicateMatch.deleteMany();
   await prisma.auditEvent.deleteMany();
